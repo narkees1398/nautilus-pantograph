@@ -54,14 +54,20 @@ function initGame() {
   const btnFriction = document.getElementById("btn-friction");
   const frictionModes = ["normal", "high", "zero"];
   let frictionMode = "normal";
+  let modeBannerTimer = 0;
 
   function setFrictionMode(mode) {
     frictionMode = mode;
+    modeBannerTimer = 1.4;
     const label =
       mode === "high" ? "Friction: High" : mode === "zero" ? "Friction: Zero" : "Friction: Normal";
     btnFriction.textContent = label;
     btnFriction.classList.toggle("active", mode === "high");
     btnFriction.classList.toggle("zero", mode === "zero");
+  }
+
+  function alternateRoomState() {
+    setFrictionMode(frictionMode === "high" ? "zero" : "high");
   }
 
   function cycleFrictionMode() {
@@ -110,6 +116,9 @@ function initGame() {
       stateManager.togglePause();
     } else if (e.key.toLowerCase() === "f" && stateManager.is(GameState.PLAYING)) {
       cycleFrictionMode();
+    } else if (e.code === "Tab" && stateManager.is(GameState.PLAYING)) {
+      e.preventDefault();
+      alternateRoomState();
     } else if (
       (e.key === "Enter" || e.key === " ") &&
       stateManager.is(GameState.MENU)
@@ -206,6 +215,28 @@ function initGame() {
       tracer.render(ctx, blueprint);
       linkage.render(ctx);
       player.render(ctx);
+    }
+
+    if (modeBannerTimer > 0 && stateManager.is(GameState.PLAYING)) {
+      modeBannerTimer = Math.max(0, modeBannerTimer - dt);
+      const alpha = Math.min(1, modeBannerTimer / 0.4);
+      const text =
+        frictionMode === "high"
+          ? "HIGH-FRICTION CHAMBER"
+          : frictionMode === "zero"
+            ? "ZERO-FRICTION CHAMBER"
+            : "NORMAL CHAMBER";
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+      ctx.fillRect(LOGICAL_WIDTH / 2 - 135, 56, 270, 30);
+      ctx.fillStyle =
+        frictionMode === "high" ? "#fbbf24" : frictionMode === "zero" ? "#5eead4" : "#e2e8f0";
+      ctx.font = "700 13px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, LOGICAL_WIDTH / 2, 71);
+      ctx.restore();
     }
 
     requestAnimationFrame(loop);
