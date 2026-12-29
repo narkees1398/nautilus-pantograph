@@ -3,6 +3,7 @@ import { GameState, GameStateManager } from "./gameState.js";
 import { Player } from "./player.js";
 import { PantographRig } from "./pantograph.js";
 import { TwoNodeLinkage } from "./linkageSystem.js";
+import { BlueprintScaler } from "./blueprint.js";
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -29,6 +30,7 @@ function initGame() {
   const stateManager = new GameStateManager(GameState.MENU);
   const pantograph = new PantographRig(LOGICAL_WIDTH / 2, 28, 350);
   const linkage = new TwoNodeLinkage(chamberBounds);
+  const blueprint = new BlueprintScaler(LOGICAL_WIDTH / 2, 315, 150);
   const player = new Player(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 40, chamberBounds);
 
   // Input state
@@ -120,6 +122,13 @@ function initGame() {
     }
   });
 
+  canvas.addEventListener("wheel", (e) => {
+    if (stateManager.is(GameState.PLAYING)) {
+      e.preventDefault();
+      linkage.adjustSpan(e.deltaY < 0 ? 16 : -16);
+    }
+  }, { passive: false });
+
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = LOGICAL_WIDTH * dpr;
@@ -138,8 +147,12 @@ function initGame() {
     }
 
     if (stateManager.is(GameState.PLAYING)) {
+      if (input.keys.has("KeyE")) linkage.adjustSpan(120 * dt);
+      if (input.keys.has("KeyQ")) linkage.adjustSpan(-120 * dt);
+
       player.update(dt, input);
       linkage.update(dt, player);
+      blueprint.update(dt, linkage);
       pantograph.setTarget(player.x, player.y);
       pantograph.update(dt, false);
     } else if (!stateManager.is(GameState.PAUSED)) {
@@ -150,6 +163,7 @@ function initGame() {
     pantograph.render(ctx);
 
     if (stateManager.is(GameState.PLAYING) || stateManager.is(GameState.PAUSED)) {
+      blueprint.render(ctx);
       linkage.render(ctx);
       player.render(ctx);
     }

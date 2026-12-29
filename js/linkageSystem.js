@@ -12,6 +12,7 @@ export class TwoNodeLinkage {
   }
 
   reset() {
+    this.restLength = 150;
     this.nodes = [
       {
         id: "A",
@@ -33,6 +34,22 @@ export class TwoNodeLinkage {
       },
     ];
     this.ripple = 0;
+  }
+
+  adjustSpan(delta) {
+    this.restLength = Math.max(75, Math.min(340, this.restLength + delta));
+    const [a, b] = this.nodes;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    const nx = dx / dist;
+    const ny = dy / dist;
+    const push = delta * 1.6;
+    a.vx -= nx * push;
+    a.vy -= ny * push;
+    b.vx += nx * push;
+    b.vy += ny * push;
+    this.ripple = Math.min(1, this.ripple + 0.35);
   }
 
   applyPulse(originX, originY, maxRadius = 150, force = 320) {
