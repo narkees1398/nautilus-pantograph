@@ -19,6 +19,10 @@ export class PantographRig {
 
     // Rail offset for the sliding ballast carriage
     this.carriageX = anchorX;
+
+    // Chamber ballast fill level (0 = purged/light, 1 = flooded/heavy)
+    this.ballastLevel = 0.5;
+    this.frictionMode = "normal";
   }
 
   setTarget(x, y) {
@@ -58,11 +62,18 @@ export class PantographRig {
     }
 
     // Mechanical response based on room friction mode
+    this.frictionMode = frictionMode;
     const response =
       frictionMode === "high" ? 1.4 : frictionMode === "zero" ? 14.0 : 5.5;
     const lerp = 1 - Math.exp(-response * dt);
     this.tipX += (goalX - this.tipX) * lerp;
     this.tipY += (goalY - this.tipY) * lerp;
+
+    // Ballast level reacts to room state + arm extension
+    const ext = Math.min(1, dist / this.maxReach);
+    const modeBase = frictionMode === "high" ? 0.85 : frictionMode === "zero" ? 0.12 : 0.45;
+    const targetBallast = Math.max(0.05, Math.min(1, modeBase + (ext - 0.5) * 0.25));
+    this.ballastLevel += (targetBallast - this.ballastLevel) * (1 - Math.exp(-4 * dt));
 
     // Ballast carriage slides slightly along the overhead girder rail
     const desiredCarriageX = Math.max(210, Math.min(750, this.anchorX + (this.tipX - this.anchorX) * 0.45));
@@ -185,13 +196,24 @@ export class PantographRig {
     ctx.fillRect(x - 36, y - 4, 72, 22);
     ctx.strokeRect(x - 36, y - 4, 72, 22);
 
-    // Brass ballast cylinders on either side
-    ctx.fillStyle = "#d97706";
-    ctx.fillRect(x - 28, y + 1, 14, 12);
-    ctx.fillRect(x + 14, y + 1, 14, 12);
+    // Ballast tanks showing live fill level tied to scaling & room state
+    const tankColor =
+      this.frictionMode === "high"
+        ? "#f59e0b"
+        : this.frictionMode === "zero"
+          ? "#5eead4"
+          : "#38bdf8";
+    const fillH = Math.max(2, Math.round(12 * this.ballastLevel));
+
+    for (const tx of [x - 28, x + 14]) {
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(tx, y + 1, 14, 12);
+      ctx.fillStyle = tankColor;
+      ctx.fillRect(tx, y + 1 + (12 - fillH), 14, fillH);
+    }
 
     // Center indicator light
-    ctx.fillStyle = "#5eead4";
+    ctx.fillStyle = tankColor;
     ctx.beginPath();
     ctx.arc(x, y + 7, 3, 0, Math.PI * 2);
     ctx.fill();
