@@ -1,5 +1,6 @@
 import { TrenchEnvironment } from "./environment.js";
 import { GameState, GameStateManager } from "./gameState.js";
+import { Player } from "./player.js";
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -17,6 +18,26 @@ function initGame() {
 
   const environment = new TrenchEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const stateManager = new GameStateManager(GameState.MENU);
+  const player = new Player(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 40, {
+    minX: 108,
+    maxX: LOGICAL_WIDTH - 108,
+    minY: 28,
+    maxY: 468,
+  });
+
+  // Input state
+  const input = {
+    keys: new Set(),
+    mouse: { x: LOGICAL_WIDTH / 2, y: LOGICAL_HEIGHT / 2, active: false },
+  };
+
+  function toLogicalCoords(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * LOGICAL_WIDTH,
+      y: ((clientY - rect.top) / rect.height) * LOGICAL_HEIGHT,
+    };
+  }
 
   // UI elements
   const hud = document.getElementById("hud");
@@ -28,10 +49,13 @@ function initGame() {
   };
 
   // Sync overlays & HUD with active game state
-  stateManager.subscribe((state) => {
+  stateManager.subscribe((state, prevState) => {
     hud.classList.toggle("hidden", state !== GameState.PLAYING);
     for (const [key, el] of Object.entries(overlays)) {
       el.classList.toggle("hidden", key !== state);
+    }
+    if (state === GameState.PLAYING && prevState !== GameState.PAUSED) {
+      player.reset();
     }
   });
 
@@ -45,8 +69,10 @@ function initGame() {
   document.getElementById("btn-menu-from-victory").addEventListener("click", () => stateManager.returnToMenu());
   document.getElementById("btn-menu-from-gameover").addEventListener("click", () => stateManager.returnToMenu());
 
-  // Keyboard shortcuts
+  // Keyboard controls
   window.addEventListener("keydown", (e) => {
+    input.keys.add(e.code);
+
     if (e.key === "Escape" || e.key.toLowerCase() === "p") {
       stateManager.togglePause();
     } else if (
@@ -55,6 +81,33 @@ function initGame() {
     ) {
       e.preventDefault();
       stateManager.start();
+    } else if (
+      ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code) &&
+      stateManager.is(GameState.PLAYING)
+    ) {
+      e.preventDefault();
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    input.keys.delete(e.code);
+  });
+
+  // Mouse controls
+  canvas.addEventListener("mousemove", (e) => {
+    const pos = toLogicalCoords(e.clientX, e.clientY);
+    input.mouse.x = pos.x;
+    input.mouse.y = pos.y;
+    input.mouse.active = true;
+  });
+
+  canvas.addEventListener("mousedown", (e) => {
+    if (e.button === 0 && stateManager.is(GameState.PLAYING)) {
+      const pos = toLogicalCoords(e.clientX, e.clientY);
+      input.mouse.x = pos.x;
+      input.mouse.y = pos.y;
+      input.mouse.active = true;
+      player.triggerPulse();
     }
   });
 
@@ -71,11 +124,19 @@ function initGame() {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
-    // Keep animating backdrop on menu; freeze simulation while paused
     if (!stateManager.is(GameState.PAUSED)) {
       environment.update(dt);
     }
+
+    if (stateManager.is(GameState.PLAYING)) {
+      player.update(dt, input);
+    }
+
     environment.render(ctx);
+
+    if (stateManager.is(GameState.PLAYING) || stateManager.is(GameState.PAUSED)) {
+      player.render(ctx);
+    }
 
     requestAnimationFrame(loop);
   }
