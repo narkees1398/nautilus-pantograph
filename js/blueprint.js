@@ -46,7 +46,7 @@ export class BlueprintScaler {
     return BLUEPRINT_PATTERNS[this.patternIndex];
   }
 
-  update(dt, linkage) {
+  update(dt, linkage, tracer = null) {
     if (this.completed) return;
 
     const [a, b] = linkage.nodes;
@@ -59,7 +59,9 @@ export class BlueprintScaler {
     const target = this.currentPattern.targetScale;
     this.aligned = Math.abs(this.scale - target) < 0.08;
 
-    if (this.aligned) {
+    const readyToLock = this.aligned && (!tracer || tracer.completed);
+
+    if (readyToLock) {
       this.holdProgress += dt / this.holdDuration;
       if (this.holdProgress >= 1) {
         this.holdProgress = 0;

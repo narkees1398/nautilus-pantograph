@@ -191,8 +191,8 @@ function initGame() {
 
       player.update(dt, input);
       linkage.update(dt, player, frictionMode);
-      blueprint.update(dt, linkage);
       tracer.update(dt, blueprint, player);
+      blueprint.update(dt, linkage, tracer);
       validator.validate(linkage, blueprint, tracer);
       if (blueprint.completed) {
         stateManager.victory();
