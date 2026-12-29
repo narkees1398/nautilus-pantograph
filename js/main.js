@@ -8,6 +8,7 @@ import { BlueprintTracer } from "./blueprintTracer.js";
 import { PuzzleValidator } from "./puzzleValidator.js";
 import { LEVELS, drawLevelBanner } from "./levels.js";
 import { VentHazards } from "./hazards.js";
+import { DepthGradientHazard } from "./depthGradient.js";
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -41,6 +42,7 @@ function initGame() {
   const tracer = new BlueprintTracer(currentLevel.blueprintCenter.x, currentLevel.blueprintCenter.y);
   const validator = new PuzzleValidator(currentLevel.blueprintCenter.x, currentLevel.blueprintCenter.y);
   const hazards = new VentHazards(chamberBounds.maxY);
+  const depthGradient = new DepthGradientHazard(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const player = new Player(currentLevel.playerSpawn.x, currentLevel.playerSpawn.y, chamberBounds);
 
   // Input state
@@ -118,6 +120,7 @@ function initGame() {
       tracer.reset();
       validator.reset();
       hazards.reset();
+      depthGradient.reset();
     }
   });
 
@@ -220,6 +223,9 @@ function initGame() {
       if (hazards.update(dt, player, currentLevel.hasHazards)) {
         stateManager.gameOver();
       }
+      if (depthGradient.update(dt, player, hazards, currentLevel.hasHazards)) {
+        stateManager.gameOver();
+      }
       if (blueprint.completed) {
         stateManager.victory();
       }
@@ -247,6 +253,7 @@ function initGame() {
       linkage.render(ctx);
       player.render(ctx);
       validator.render(ctx, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      depthGradient.render(ctx, currentLevel.hasHazards);
       hazards.render(ctx, LOGICAL_WIDTH, currentLevel.hasHazards);
       drawLevelBanner(ctx, currentLevel, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
