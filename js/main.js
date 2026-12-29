@@ -2,6 +2,7 @@ import { TrenchEnvironment } from "./environment.js";
 import { GameState, GameStateManager } from "./gameState.js";
 import { Player } from "./player.js";
 import { PantographRig } from "./pantograph.js";
+import { TwoNodeLinkage } from "./linkageSystem.js";
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -17,15 +18,18 @@ function initGame() {
     throw new Error("Could not initialize 2D rendering context.");
   }
 
-  const environment = new TrenchEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
-  const stateManager = new GameStateManager(GameState.MENU);
-  const pantograph = new PantographRig(LOGICAL_WIDTH / 2, 28, 350);
-  const player = new Player(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 40, {
+  const chamberBounds = {
     minX: 108,
     maxX: LOGICAL_WIDTH - 108,
     minY: 28,
     maxY: 468,
-  });
+  };
+
+  const environment = new TrenchEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  const stateManager = new GameStateManager(GameState.MENU);
+  const pantograph = new PantographRig(LOGICAL_WIDTH / 2, 28, 350);
+  const linkage = new TwoNodeLinkage(chamberBounds);
+  const player = new Player(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 40, chamberBounds);
 
   // Input state
   const input = {
@@ -59,6 +63,7 @@ function initGame() {
     if (state === GameState.PLAYING && prevState !== GameState.PAUSED) {
       player.reset();
       pantograph.reset();
+      linkage.reset();
     }
   });
 
@@ -111,6 +116,7 @@ function initGame() {
       input.mouse.y = pos.y;
       input.mouse.active = true;
       player.triggerPulse();
+      linkage.applyPulse(player.x, player.y, 170, 340);
     }
   });
 
@@ -133,6 +139,7 @@ function initGame() {
 
     if (stateManager.is(GameState.PLAYING)) {
       player.update(dt, input);
+      linkage.update(dt, player);
       pantograph.setTarget(player.x, player.y);
       pantograph.update(dt, false);
     } else if (!stateManager.is(GameState.PAUSED)) {
@@ -143,6 +150,7 @@ function initGame() {
     pantograph.render(ctx);
 
     if (stateManager.is(GameState.PLAYING) || stateManager.is(GameState.PAUSED)) {
+      linkage.render(ctx);
       player.render(ctx);
     }
 
