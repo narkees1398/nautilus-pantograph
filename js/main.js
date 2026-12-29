@@ -5,6 +5,7 @@ import { PantographRig } from "./pantograph.js";
 import { TwoNodeLinkage } from "./linkageSystem.js";
 import { BlueprintScaler } from "./blueprint.js";
 import { BlueprintTracer } from "./blueprintTracer.js";
+import { PuzzleValidator } from "./puzzleValidator.js";
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -33,6 +34,7 @@ function initGame() {
   const linkage = new TwoNodeLinkage(chamberBounds);
   const blueprint = new BlueprintScaler(LOGICAL_WIDTH / 2, 315, 150);
   const tracer = new BlueprintTracer(LOGICAL_WIDTH / 2, 315);
+  const validator = new PuzzleValidator(LOGICAL_WIDTH / 2, 315);
   const player = new Player(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 40, chamberBounds);
 
   // Input state
@@ -95,6 +97,7 @@ function initGame() {
       linkage.reset();
       blueprint.reset();
       tracer.reset();
+      validator.reset();
     }
   });
 
@@ -189,6 +192,7 @@ function initGame() {
       linkage.update(dt, player, frictionMode);
       blueprint.update(dt, linkage);
       tracer.update(dt, blueprint, player);
+      validator.validate(linkage, blueprint, tracer);
       if (blueprint.completed) {
         stateManager.victory();
       }
@@ -215,6 +219,7 @@ function initGame() {
       tracer.render(ctx, blueprint);
       linkage.render(ctx);
       player.render(ctx);
+      validator.render(ctx, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
 
     if (modeBannerTimer > 0 && stateManager.is(GameState.PLAYING)) {
