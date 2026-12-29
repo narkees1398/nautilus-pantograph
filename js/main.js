@@ -6,7 +6,8 @@ import { TwoNodeLinkage } from "./linkageSystem.js";
 import { BlueprintScaler } from "./blueprint.js";
 import { BlueprintTracer } from "./blueprintTracer.js";
 import { PuzzleValidator } from "./puzzleValidator.js";
-import { LEVEL_1, drawLevelBanner } from "./levels.js";
+import { LEVELS, drawLevelBanner } from "./levels.js";
+import { VentHazards } from "./hazards.js";
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -29,14 +30,18 @@ function initGame() {
     maxY: 468,
   };
 
+  let currentLevelIndex = 0;
+  let currentLevel = LEVELS[currentLevelIndex];
+
   const environment = new TrenchEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const stateManager = new GameStateManager(GameState.MENU);
-  const pantograph = new PantographRig(LOGICAL_WIDTH / 2, 28, LEVEL_1.pantographMaxReach);
+  const pantograph = new PantographRig(LOGICAL_WIDTH / 2, 28, currentLevel.pantographMaxReach);
   const linkage = new TwoNodeLinkage(chamberBounds);
-  const blueprint = new BlueprintScaler(LEVEL_1.blueprintCenter.x, LEVEL_1.blueprintCenter.y, LEVEL_1.baseSpan);
-  const tracer = new BlueprintTracer(LEVEL_1.blueprintCenter.x, LEVEL_1.blueprintCenter.y);
-  const validator = new PuzzleValidator(LEVEL_1.blueprintCenter.x, LEVEL_1.blueprintCenter.y);
-  const player = new Player(LEVEL_1.playerSpawn.x, LEVEL_1.playerSpawn.y, chamberBounds);
+  const blueprint = new BlueprintScaler(currentLevel.blueprintCenter.x, currentLevel.blueprintCenter.y, currentLevel.baseSpan);
+  const tracer = new BlueprintTracer(currentLevel.blueprintCenter.x, currentLevel.blueprintCenter.y);
+  const validator = new PuzzleValidator(currentLevel.blueprintCenter.x, currentLevel.blueprintCenter.y);
+  const hazards = new VentHazards(chamberBounds.maxY);
+  const player = new Player(currentLevel.playerSpawn.x, currentLevel.playerSpawn.y, chamberBounds);
 
   // Input state
   const input = {
@@ -93,12 +98,26 @@ function initGame() {
       el.classList.toggle("hidden", key !== state);
     }
     if (state === GameState.PLAYING && prevState !== GameState.PAUSED) {
+      currentLevel = LEVELS[currentLevelIndex];
+      pantograph.maxReach = currentLevel.pantographMaxReach;
+      blueprint.centerX = currentLevel.blueprintCenter.x;
+      blueprint.centerY = currentLevel.blueprintCenter.y;
+      blueprint.baseSpan = currentLevel.baseSpan;
+      tracer.centerX = currentLevel.blueprintCenter.x;
+      tracer.centerY = currentLevel.blueprintCenter.y;
+      validator.centerX = currentLevel.blueprintCenter.x;
+      validator.centerY = currentLevel.blueprintCenter.y;
+      player.startX = currentLevel.playerSpawn.x;
+      player.startY = currentLevel.playerSpawn.y;
+      setFrictionMode(currentLevel.initialFriction);
+
       player.reset();
       pantograph.reset();
       linkage.reset();
       blueprint.reset();
       tracer.reset();
       validator.reset();
+      hazards.reset();
     }
   });
 
@@ -106,6 +125,10 @@ function initGame() {
   document.getElementById("btn-start").addEventListener("click", () => stateManager.start());
   document.getElementById("btn-pause").addEventListener("click", () => stateManager.pause());
   document.getElementById("btn-resume").addEventListener("click", () => stateManager.resume());
+  document.getElementById("btn-next-level").addEventListener("click", () => {
+    currentLevelIndex = (currentLevelIndex + 1) % LEVELS.length;
+    stateManager.start();
+  });
   document.getElementById("btn-restart-victory").addEventListener("click", () => stateManager.start());
   document.getElementById("btn-restart-gameover").addEventListener("click", () => stateManager.start());
   document.getElementById("btn-menu-from-pause").addEventListener("click", () => stateManager.returnToMenu());
@@ -194,6 +217,9 @@ function initGame() {
       tracer.update(dt, blueprint, player);
       blueprint.update(dt, linkage, tracer);
       validator.validate(linkage, blueprint, tracer);
+      if (hazards.update(dt, player, currentLevel.hasHazards)) {
+        stateManager.gameOver();
+      }
       if (blueprint.completed) {
         stateManager.victory();
       }
@@ -221,7 +247,8 @@ function initGame() {
       linkage.render(ctx);
       player.render(ctx);
       validator.render(ctx, LOGICAL_WIDTH, LOGICAL_HEIGHT);
-      drawLevelBanner(ctx, LEVEL_1, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      hazards.render(ctx, LOGICAL_WIDTH, currentLevel.hasHazards);
+      drawLevelBanner(ctx, currentLevel, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
 
     if (modeBannerTimer > 0 && stateManager.is(GameState.PLAYING)) {
