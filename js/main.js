@@ -125,7 +125,14 @@ function initGame() {
   });
 
   // Button bindings
-  document.getElementById("btn-start").addEventListener("click", () => stateManager.start());
+  document.getElementById("btn-start").addEventListener("click", () => {
+    currentLevelIndex = 0;
+    stateManager.start();
+  });
+  document.getElementById("btn-start-l2").addEventListener("click", () => {
+    currentLevelIndex = 1;
+    stateManager.start();
+  });
   document.getElementById("btn-pause").addEventListener("click", () => stateManager.pause());
   document.getElementById("btn-resume").addEventListener("click", () => stateManager.resume());
   document.getElementById("btn-next-level").addEventListener("click", () => {
