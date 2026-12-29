@@ -28,7 +28,7 @@ export class DepthGradientHazard {
     this.activeHit = player.y + player.radius > top && player.y - player.radius < bottom;
 
     if (this.activeHit) {
-      hazards.hull = Math.max(0, hazards.hull - 26 * dt);
+      hazards.hull = Math.max(0, hazards.hull - 18 * dt);
       hazards.hitFlash = Math.max(hazards.hitFlash, 0.55);
       // Heavy downward crushing drift
       player.vy += 120 * dt;

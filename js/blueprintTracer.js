@@ -4,7 +4,7 @@ export class BlueprintTracer {
   constructor(centerX, centerY) {
     this.centerX = centerX;
     this.centerY = centerY;
-    this.hitRadius = 26;
+    this.hitRadius = 30;
     this.time = 0;
     this.reset();
   }

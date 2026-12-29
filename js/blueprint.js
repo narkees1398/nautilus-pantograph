@@ -57,7 +57,7 @@ export class BlueprintScaler {
     this.scale += (desiredScale - this.scale) * lerp;
 
     const target = this.currentPattern.targetScale;
-    this.aligned = Math.abs(this.scale - target) < 0.08;
+    this.aligned = Math.abs(this.scale - target) < 0.11;
 
     const readyToLock = this.aligned && (!tracer || tracer.completed);
 

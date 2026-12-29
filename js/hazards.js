@@ -35,7 +35,7 @@ export class VentHazards {
       if (this.getVentState(v) === "erupt") {
         const halfW = v.width * 0.52;
         if (Math.abs(player.x - v.x) < halfW + player.radius * 0.7 && player.y > 140) {
-          this.hull = Math.max(0, this.hull - 42 * dt);
+          this.hull = Math.max(0, this.hull - 28 * dt);
           this.hitFlash = 1;
           player.vy -= 260 * dt;
         }
