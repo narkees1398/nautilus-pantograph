@@ -6,6 +6,7 @@ import { TwoNodeLinkage } from "./linkageSystem.js";
 import { BlueprintScaler } from "./blueprint.js";
 import { BlueprintTracer } from "./blueprintTracer.js";
 import { PuzzleValidator } from "./puzzleValidator.js";
+import { LEVEL_1, drawLevelBanner } from "./levels.js";
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -30,12 +31,12 @@ function initGame() {
 
   const environment = new TrenchEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const stateManager = new GameStateManager(GameState.MENU);
-  const pantograph = new PantographRig(LOGICAL_WIDTH / 2, 28, 350);
+  const pantograph = new PantographRig(LOGICAL_WIDTH / 2, 28, LEVEL_1.pantographMaxReach);
   const linkage = new TwoNodeLinkage(chamberBounds);
-  const blueprint = new BlueprintScaler(LOGICAL_WIDTH / 2, 315, 150);
-  const tracer = new BlueprintTracer(LOGICAL_WIDTH / 2, 315);
-  const validator = new PuzzleValidator(LOGICAL_WIDTH / 2, 315);
-  const player = new Player(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 40, chamberBounds);
+  const blueprint = new BlueprintScaler(LEVEL_1.blueprintCenter.x, LEVEL_1.blueprintCenter.y, LEVEL_1.baseSpan);
+  const tracer = new BlueprintTracer(LEVEL_1.blueprintCenter.x, LEVEL_1.blueprintCenter.y);
+  const validator = new PuzzleValidator(LEVEL_1.blueprintCenter.x, LEVEL_1.blueprintCenter.y);
+  const player = new Player(LEVEL_1.playerSpawn.x, LEVEL_1.playerSpawn.y, chamberBounds);
 
   // Input state
   const input = {
@@ -220,6 +221,7 @@ function initGame() {
       linkage.render(ctx);
       player.render(ctx);
       validator.render(ctx, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      drawLevelBanner(ctx, LEVEL_1, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
 
     if (modeBannerTimer > 0 && stateManager.is(GameState.PLAYING)) {
