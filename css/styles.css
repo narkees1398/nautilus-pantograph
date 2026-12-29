@@ -98,6 +98,12 @@ body {
   border-color: #fde68a;
 }
 
+.hud-btn.zero {
+  color: #020617;
+  background: #5eead4;
+  border-color: #ccfbf1;
+}
+
 .state-badge {
   padding: 0.25rem 0.65rem;
   border-radius: 999px;

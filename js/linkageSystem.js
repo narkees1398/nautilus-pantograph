@@ -71,13 +71,13 @@ export class TwoNodeLinkage {
     }
   }
 
-  update(dt, player, highFriction = false) {
+  update(dt, player, frictionMode = "normal") {
     this.time += dt;
     this.ripple = Math.max(0, this.ripple - dt * 1.4);
 
     const [a, b] = this.nodes;
-    const springScale = highFriction ? 0.35 : 1;
-    const pushScale = highFriction ? 0.4 : 1;
+    const springScale = frictionMode === "high" ? 0.35 : frictionMode === "zero" ? 1.15 : 1;
+    const pushScale = frictionMode === "high" ? 0.4 : frictionMode === "zero" ? 1.35 : 1;
 
     // Spring tether force between node A and node B
     const dx = b.x - a.x;
@@ -120,7 +120,8 @@ export class TwoNodeLinkage {
     }
 
     // Integrate motion, apply drag & keep inside bounds
-    const activeDamping = highFriction ? 9.5 : this.damping;
+    const activeDamping =
+      frictionMode === "high" ? 9.5 : frictionMode === "zero" ? 0.12 : this.damping;
     const damp = Math.exp(-activeDamping * dt);
     for (const node of this.nodes) {
       node.vx *= damp;

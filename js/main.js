@@ -52,15 +52,24 @@ function initGame() {
   // UI elements
   const hud = document.getElementById("hud");
   const btnFriction = document.getElementById("btn-friction");
-  let highFriction = false;
+  const frictionModes = ["normal", "high", "zero"];
+  let frictionMode = "normal";
 
-  function setHighFriction(enabled) {
-    highFriction = enabled;
-    btnFriction.textContent = enabled ? "Friction: High" : "Friction: Normal";
-    btnFriction.classList.toggle("active", enabled);
+  function setFrictionMode(mode) {
+    frictionMode = mode;
+    const label =
+      mode === "high" ? "Friction: High" : mode === "zero" ? "Friction: Zero" : "Friction: Normal";
+    btnFriction.textContent = label;
+    btnFriction.classList.toggle("active", mode === "high");
+    btnFriction.classList.toggle("zero", mode === "zero");
   }
 
-  btnFriction.addEventListener("click", () => setHighFriction(!highFriction));
+  function cycleFrictionMode() {
+    const next = frictionModes[(frictionModes.indexOf(frictionMode) + 1) % frictionModes.length];
+    setFrictionMode(next);
+  }
+
+  btnFriction.addEventListener("click", cycleFrictionMode);
   const overlays = {
     [GameState.MENU]: document.getElementById("overlay-menu"),
     [GameState.PAUSED]: document.getElementById("overlay-paused"),
@@ -100,7 +109,7 @@ function initGame() {
     if (e.key === "Escape" || e.key.toLowerCase() === "p") {
       stateManager.togglePause();
     } else if (e.key.toLowerCase() === "f" && stateManager.is(GameState.PLAYING)) {
-      setHighFriction(!highFriction);
+      cycleFrictionMode();
     } else if (
       (e.key === "Enter" || e.key === " ") &&
       stateManager.is(GameState.MENU)
@@ -163,27 +172,32 @@ function initGame() {
     }
 
     if (stateManager.is(GameState.PLAYING)) {
-      const spanRate = highFriction ? 42 : 120;
+      const spanRate = frictionMode === "high" ? 42 : frictionMode === "zero" ? 185 : 120;
       if (input.keys.has("KeyE")) linkage.adjustSpan(spanRate * dt);
       if (input.keys.has("KeyQ")) linkage.adjustSpan(-spanRate * dt);
 
       player.update(dt, input);
-      linkage.update(dt, player, highFriction);
+      linkage.update(dt, player, frictionMode);
       blueprint.update(dt, linkage);
       tracer.update(dt, blueprint, player);
       if (blueprint.completed) {
         stateManager.victory();
       }
       pantograph.setTarget(player.x, player.y);
-      pantograph.update(dt, false, highFriction);
+      pantograph.update(dt, false, frictionMode);
     } else if (!stateManager.is(GameState.PAUSED)) {
-      pantograph.update(dt, true, false);
+      pantograph.update(dt, true, "normal");
     }
 
     environment.render(ctx);
-    if (highFriction && (stateManager.is(GameState.PLAYING) || stateManager.is(GameState.PAUSED))) {
-      ctx.fillStyle = "rgba(217, 119, 6, 0.08)";
-      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    if (stateManager.is(GameState.PLAYING) || stateManager.is(GameState.PAUSED)) {
+      if (frictionMode === "high") {
+        ctx.fillStyle = "rgba(217, 119, 6, 0.08)";
+        ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      } else if (frictionMode === "zero") {
+        ctx.fillStyle = "rgba(94, 234, 212, 0.07)";
+        ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      }
     }
     pantograph.render(ctx);
 

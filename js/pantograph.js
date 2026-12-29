@@ -34,7 +34,7 @@ export class PantographRig {
     this.carriageX = this.anchorX;
   }
 
-  update(dt, isIdle = false, highFriction = false) {
+  update(dt, isIdle = false, frictionMode = "normal") {
     this.time += dt;
 
     let goalX = this.targetX;
@@ -57,8 +57,9 @@ export class PantographRig {
       goalY = this.anchorY + dy;
     }
 
-    // Smooth mechanical damping (much slower & heavier in high-friction mode)
-    const response = highFriction ? 1.4 : 5.5;
+    // Mechanical response based on room friction mode
+    const response =
+      frictionMode === "high" ? 1.4 : frictionMode === "zero" ? 14.0 : 5.5;
     const lerp = 1 - Math.exp(-response * dt);
     this.tipX += (goalX - this.tipX) * lerp;
     this.tipY += (goalY - this.tipY) * lerp;
