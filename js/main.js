@@ -155,6 +155,32 @@ function initGame() {
     currentLevelIndex = 1;
     stateManager.start();
   });
+  function instantRestart() {
+    stateManager.setState(GameState.PLAYING);
+    currentLevel = LEVELS[currentLevelIndex];
+    pantograph.maxReach = currentLevel.pantographMaxReach;
+    blueprint.centerX = currentLevel.blueprintCenter.x;
+    blueprint.centerY = currentLevel.blueprintCenter.y;
+    blueprint.baseSpan = currentLevel.baseSpan;
+    tracer.centerX = currentLevel.blueprintCenter.x;
+    tracer.centerY = currentLevel.blueprintCenter.y;
+    validator.centerX = currentLevel.blueprintCenter.x;
+    validator.centerY = currentLevel.blueprintCenter.y;
+    player.startX = currentLevel.playerSpawn.x;
+    player.startY = currentLevel.playerSpawn.y;
+    setFrictionMode(currentLevel.initialFriction);
+
+    player.reset();
+    pantograph.reset();
+    linkage.reset();
+    blueprint.reset();
+    tracer.reset();
+    validator.reset();
+    hazards.reset();
+    depthGradient.reset();
+  }
+
+  document.getElementById("btn-restart").addEventListener("click", instantRestart);
   document.getElementById("btn-pause").addEventListener("click", () => stateManager.pause());
   document.getElementById("btn-resume").addEventListener("click", () => stateManager.resume());
   document.getElementById("btn-next-level").addEventListener("click", () => {
@@ -174,6 +200,8 @@ function initGame() {
 
     if (e.key === "Escape" || e.key.toLowerCase() === "p") {
       stateManager.togglePause();
+    } else if (e.key.toLowerCase() === "r" && !stateManager.is(GameState.MENU)) {
+      instantRestart();
     } else if (e.key.toLowerCase() === "f" && stateManager.is(GameState.PLAYING)) {
       cycleFrictionMode();
     } else if (e.code === "Tab" && stateManager.is(GameState.PLAYING)) {
