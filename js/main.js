@@ -111,8 +111,16 @@ function initGame() {
     for (const [key, el] of Object.entries(overlays)) {
       el.classList.toggle("hidden", key !== state);
     }
-    if (state === GameState.VICTORY) sfx.playVictory();
-    if (state === GameState.GAME_OVER) sfx.playGameOver();
+    if (state === GameState.VICTORY) {
+      sfx.playVictory();
+      const el = document.getElementById("victory-summary");
+      el.textContent = `${currentLevel.name} cleared — ${Math.round(hazards.hull)}% hull remaining.`;
+    }
+    if (state === GameState.GAME_OVER) {
+      sfx.playGameOver();
+      const el = document.getElementById("gameover-summary");
+      el.textContent = `Hull breached in ${currentLevel.name} (Pattern ${blueprint.patternIndex + 1}/3).`;
+    }
     if (state === GameState.PLAYING && prevState !== GameState.PAUSED) {
       currentLevel = LEVELS[currentLevelIndex];
       pantograph.maxReach = currentLevel.pantographMaxReach;
