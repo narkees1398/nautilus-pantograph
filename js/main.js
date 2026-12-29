@@ -4,6 +4,7 @@ import { Player } from "./player.js";
 import { PantographRig } from "./pantograph.js";
 import { TwoNodeLinkage } from "./linkageSystem.js";
 import { BlueprintScaler } from "./blueprint.js";
+import { BlueprintTracer } from "./blueprintTracer.js";
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -31,6 +32,7 @@ function initGame() {
   const pantograph = new PantographRig(LOGICAL_WIDTH / 2, 28, 350);
   const linkage = new TwoNodeLinkage(chamberBounds);
   const blueprint = new BlueprintScaler(LOGICAL_WIDTH / 2, 315, 150);
+  const tracer = new BlueprintTracer(LOGICAL_WIDTH / 2, 315);
   const player = new Player(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 40, chamberBounds);
 
   // Input state
@@ -67,6 +69,7 @@ function initGame() {
       pantograph.reset();
       linkage.reset();
       blueprint.reset();
+      tracer.reset();
     }
   });
 
@@ -154,6 +157,7 @@ function initGame() {
       player.update(dt, input);
       linkage.update(dt, player);
       blueprint.update(dt, linkage);
+      tracer.update(dt, blueprint, player);
       if (blueprint.completed) {
         stateManager.victory();
       }
@@ -168,6 +172,7 @@ function initGame() {
 
     if (stateManager.is(GameState.PLAYING) || stateManager.is(GameState.PAUSED)) {
       blueprint.render(ctx);
+      tracer.render(ctx, blueprint);
       linkage.render(ctx);
       player.render(ctx);
     }
