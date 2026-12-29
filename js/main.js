@@ -66,6 +66,7 @@ function initGame() {
       player.reset();
       pantograph.reset();
       linkage.reset();
+      blueprint.reset();
     }
   });
 
@@ -153,6 +154,9 @@ function initGame() {
       player.update(dt, input);
       linkage.update(dt, player);
       blueprint.update(dt, linkage);
+      if (blueprint.completed) {
+        stateManager.victory();
+      }
       pantograph.setTarget(player.x, player.y);
       pantograph.update(dt, false);
     } else if (!stateManager.is(GameState.PAUSED)) {
