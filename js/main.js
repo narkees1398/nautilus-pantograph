@@ -61,6 +61,9 @@ function initGame() {
 
   // UI elements
   const hud = document.getElementById("hud");
+  const hudLevel = document.getElementById("hud-level");
+  const hudBlueprint = document.getElementById("hud-blueprint");
+  const hudBallast = document.getElementById("hud-ballast");
   const btnFriction = document.getElementById("btn-friction");
   const frictionModes = ["normal", "high", "zero"];
   let frictionMode = "normal";
@@ -263,6 +266,14 @@ function initGame() {
       depthGradient.render(ctx, currentLevel.hasHazards);
       hazards.render(ctx, LOGICAL_WIDTH, currentLevel.hasHazards);
       drawLevelBanner(ctx, currentLevel, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+      // Keep HTML HUD readouts in sync
+      const levelText = `LVL ${currentLevel.id}/${LEVELS.length}`;
+      const bpText = `BP ${blueprint.patternIndex + 1}/3`;
+      const ballastText = `BALLAST ${Math.round(pantograph.ballastLevel * 100)}%`;
+      if (hudLevel.textContent !== levelText) hudLevel.textContent = levelText;
+      if (hudBlueprint.textContent !== bpText) hudBlueprint.textContent = bpText;
+      if (hudBallast.textContent !== ballastText) hudBallast.textContent = ballastText;
     }
 
     if (modeBannerTimer > 0 && stateManager.is(GameState.PLAYING)) {
