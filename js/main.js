@@ -9,6 +9,7 @@ import { PuzzleValidator } from "./puzzleValidator.js";
 import { LEVELS, drawLevelBanner } from "./levels.js";
 import { VentHazards } from "./hazards.js";
 import { DepthGradientHazard } from "./depthGradient.js";
+import { SoundFX } from "./audio.js";
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -36,6 +37,7 @@ function initGame() {
 
   const environment = new TrenchEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const stateManager = new GameStateManager(GameState.MENU);
+  const sfx = new SoundFX();
   const pantograph = new PantographRig(LOGICAL_WIDTH / 2, 28, currentLevel.pantographMaxReach);
   const linkage = new TwoNodeLinkage(chamberBounds);
   const blueprint = new BlueprintScaler(currentLevel.blueprintCenter.x, currentLevel.blueprintCenter.y, currentLevel.baseSpan);
@@ -65,6 +67,12 @@ function initGame() {
   const hudBlueprint = document.getElementById("hud-blueprint");
   const hudBallast = document.getElementById("hud-ballast");
   const btnFriction = document.getElementById("btn-friction");
+  const btnMute = document.getElementById("btn-mute");
+  btnMute.addEventListener("click", () => {
+    sfx.unlock();
+    const muted = sfx.toggleMute();
+    btnMute.textContent = muted ? "SFX: Off" : "SFX: On";
+  });
   const frictionModes = ["normal", "high", "zero"];
   let frictionMode = "normal";
   let modeBannerTimer = 0;
@@ -72,6 +80,7 @@ function initGame() {
   function setFrictionMode(mode) {
     frictionMode = mode;
     modeBannerTimer = 1.4;
+    sfx.playModeSwitch(mode);
     const label =
       mode === "high" ? "Friction: High" : mode === "zero" ? "Friction: Zero" : "Friction: Normal";
     btnFriction.textContent = label;
@@ -102,6 +111,8 @@ function initGame() {
     for (const [key, el] of Object.entries(overlays)) {
       el.classList.toggle("hidden", key !== state);
     }
+    if (state === GameState.VICTORY) sfx.playVictory();
+    if (state === GameState.GAME_OVER) sfx.playGameOver();
     if (state === GameState.PLAYING && prevState !== GameState.PAUSED) {
       currentLevel = LEVELS[currentLevelIndex];
       pantograph.maxReach = currentLevel.pantographMaxReach;
@@ -150,6 +161,7 @@ function initGame() {
 
   // Keyboard controls
   window.addEventListener("keydown", (e) => {
+    sfx.unlock();
     input.keys.add(e.code);
 
     if (e.key === "Escape" || e.key.toLowerCase() === "p") {
@@ -191,7 +203,9 @@ function initGame() {
       input.mouse.x = pos.x;
       input.mouse.y = pos.y;
       input.mouse.active = true;
+      sfx.unlock();
       player.triggerPulse();
+      sfx.playPulse();
       linkage.applyPulse(player.x, player.y, 170, 340);
     }
   });
@@ -227,14 +241,21 @@ function initGame() {
 
       player.update(dt, input);
       linkage.update(dt, player, frictionMode);
+      const prevTraced = tracer.tracedCount;
+      const prevPattern = blueprint.patternIndex;
       tracer.update(dt, blueprint, player);
+      if (tracer.tracedCount > prevTraced) sfx.playCheckpoint();
       blueprint.update(dt, linkage, tracer);
+      if (blueprint.patternIndex > prevPattern) sfx.playPatternComplete();
       validator.validate(linkage, blueprint, tracer);
       if (hazards.update(dt, player, currentLevel.hasHazards)) {
         stateManager.gameOver();
       }
       if (depthGradient.update(dt, player, hazards, currentLevel.hasHazards)) {
         stateManager.gameOver();
+      }
+      if (currentLevel.hasHazards && depthGradient.activeHit) {
+        sfx.playHazardWarning();
       }
       if (blueprint.completed) {
         stateManager.victory();

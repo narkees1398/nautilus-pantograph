@@ -86,7 +86,8 @@ body {
   pointer-events: none;
 }
 
-.hud-left {
+.hud-left,
+.hud-right {
   display: flex;
   align-items: center;
   gap: 0.45rem;
