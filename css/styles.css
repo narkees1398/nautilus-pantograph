@@ -86,6 +86,18 @@ body {
   pointer-events: none;
 }
 
+.hud-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.hud-btn.active {
+  color: #020617;
+  background: #f59e0b;
+  border-color: #fde68a;
+}
+
 .state-badge {
   padding: 0.25rem 0.65rem;
   border-radius: 999px;

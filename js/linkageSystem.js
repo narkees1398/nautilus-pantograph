@@ -71,11 +71,13 @@ export class TwoNodeLinkage {
     }
   }
 
-  update(dt, player) {
+  update(dt, player, highFriction = false) {
     this.time += dt;
     this.ripple = Math.max(0, this.ripple - dt * 1.4);
 
     const [a, b] = this.nodes;
+    const springScale = highFriction ? 0.35 : 1;
+    const pushScale = highFriction ? 0.4 : 1;
 
     // Spring tether force between node A and node B
     const dx = b.x - a.x;
@@ -85,7 +87,7 @@ export class TwoNodeLinkage {
     const nx = dx / dist;
     const ny = dy / dist;
 
-    const springForce = stretch * this.springK;
+    const springForce = stretch * this.springK * springScale;
     a.vx += nx * springForce * dt;
     a.vy += ny * springForce * dt;
     b.vx -= nx * springForce * dt;
@@ -108,9 +110,9 @@ export class TwoNodeLinkage {
           node.x += pnx * overlap * 0.85;
           node.y += pny * overlap * 0.85;
 
-          // Transfer momentum
-          node.vx += pnx * 190 + player.vx * 0.35;
-          node.vy += pny * 190 + player.vy * 0.35;
+          // Transfer momentum (reduced under high friction)
+          node.vx += (pnx * 190 + player.vx * 0.35) * pushScale;
+          node.vy += (pny * 190 + player.vy * 0.35) * pushScale;
           node.glow = 1;
           this.ripple = Math.min(1, this.ripple + 0.5);
         }
@@ -118,7 +120,8 @@ export class TwoNodeLinkage {
     }
 
     // Integrate motion, apply drag & keep inside bounds
-    const damp = Math.exp(-this.damping * dt);
+    const activeDamping = highFriction ? 9.5 : this.damping;
+    const damp = Math.exp(-activeDamping * dt);
     for (const node of this.nodes) {
       node.vx *= damp;
       node.vy *= damp;

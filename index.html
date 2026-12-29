@@ -19,7 +19,10 @@
 
       <!-- In-game HUD -->
       <div id="hud" class="hud hidden" aria-live="polite">
-        <span id="state-badge" class="state-badge">Playing</span>
+        <div class="hud-left">
+          <span id="state-badge" class="state-badge">Playing</span>
+          <button id="btn-friction" class="hud-btn" type="button" aria-label="Toggle high-friction room mode">Friction: Normal</button>
+        </div>
         <button id="btn-pause" class="hud-btn" type="button" aria-label="Pause game">Pause</button>
       </div>
 

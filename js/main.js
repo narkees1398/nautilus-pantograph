@@ -51,6 +51,16 @@ function initGame() {
 
   // UI elements
   const hud = document.getElementById("hud");
+  const btnFriction = document.getElementById("btn-friction");
+  let highFriction = false;
+
+  function setHighFriction(enabled) {
+    highFriction = enabled;
+    btnFriction.textContent = enabled ? "Friction: High" : "Friction: Normal";
+    btnFriction.classList.toggle("active", enabled);
+  }
+
+  btnFriction.addEventListener("click", () => setHighFriction(!highFriction));
   const overlays = {
     [GameState.MENU]: document.getElementById("overlay-menu"),
     [GameState.PAUSED]: document.getElementById("overlay-paused"),
@@ -89,6 +99,8 @@ function initGame() {
 
     if (e.key === "Escape" || e.key.toLowerCase() === "p") {
       stateManager.togglePause();
+    } else if (e.key.toLowerCase() === "f" && stateManager.is(GameState.PLAYING)) {
+      setHighFriction(!highFriction);
     } else if (
       (e.key === "Enter" || e.key === " ") &&
       stateManager.is(GameState.MENU)
@@ -151,23 +163,28 @@ function initGame() {
     }
 
     if (stateManager.is(GameState.PLAYING)) {
-      if (input.keys.has("KeyE")) linkage.adjustSpan(120 * dt);
-      if (input.keys.has("KeyQ")) linkage.adjustSpan(-120 * dt);
+      const spanRate = highFriction ? 42 : 120;
+      if (input.keys.has("KeyE")) linkage.adjustSpan(spanRate * dt);
+      if (input.keys.has("KeyQ")) linkage.adjustSpan(-spanRate * dt);
 
       player.update(dt, input);
-      linkage.update(dt, player);
+      linkage.update(dt, player, highFriction);
       blueprint.update(dt, linkage);
       tracer.update(dt, blueprint, player);
       if (blueprint.completed) {
         stateManager.victory();
       }
       pantograph.setTarget(player.x, player.y);
-      pantograph.update(dt, false);
+      pantograph.update(dt, false, highFriction);
     } else if (!stateManager.is(GameState.PAUSED)) {
-      pantograph.update(dt, true);
+      pantograph.update(dt, true, false);
     }
 
     environment.render(ctx);
+    if (highFriction && (stateManager.is(GameState.PLAYING) || stateManager.is(GameState.PAUSED))) {
+      ctx.fillStyle = "rgba(217, 119, 6, 0.08)";
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    }
     pantograph.render(ctx);
 
     if (stateManager.is(GameState.PLAYING) || stateManager.is(GameState.PAUSED)) {
