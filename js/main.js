@@ -1,6 +1,7 @@
 import { TrenchEnvironment } from "./environment.js";
 import { GameState, GameStateManager } from "./gameState.js";
 import { Player } from "./player.js";
+import { PantographRig } from "./pantograph.js";
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -18,6 +19,7 @@ function initGame() {
 
   const environment = new TrenchEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const stateManager = new GameStateManager(GameState.MENU);
+  const pantograph = new PantographRig(LOGICAL_WIDTH / 2, 28, 350);
   const player = new Player(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 - 40, {
     minX: 108,
     maxX: LOGICAL_WIDTH - 108,
@@ -56,6 +58,7 @@ function initGame() {
     }
     if (state === GameState.PLAYING && prevState !== GameState.PAUSED) {
       player.reset();
+      pantograph.reset();
     }
   });
 
@@ -130,9 +133,14 @@ function initGame() {
 
     if (stateManager.is(GameState.PLAYING)) {
       player.update(dt, input);
+      pantograph.setTarget(player.x, player.y);
+      pantograph.update(dt, false);
+    } else if (!stateManager.is(GameState.PAUSED)) {
+      pantograph.update(dt, true);
     }
 
     environment.render(ctx);
+    pantograph.render(ctx);
 
     if (stateManager.is(GameState.PLAYING) || stateManager.is(GameState.PAUSED)) {
       player.render(ctx);
